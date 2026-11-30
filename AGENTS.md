@@ -284,10 +284,12 @@ Dentro da visualização da proposta, há duas abas dedicadas:
    - Em vez de abas estáticas no DOM, a alternância de módulos ocorre via **botões dedicados**:
      - **`[ 📅 Calendário de Eventos ]`**
      - **`[ 💬 Interações (N) ]`**
+     - **`[ 👥 Clientes (N) ]`**
 2. **Ciclo de Vida e Descarregamento de Memória/DOM:**
    - **Na View do Calendário:** Apenas a grade e os controles de período (1m, 3m, 6m, 1y) são carregados e renderizados.
    - **Ao clicar em Interações:** A view do calendário e seus controles de período são completamente descarregados do DOM (`calendar.destroy()`), carregando dinamicamente o feed de cards de interações em ordem decrescente.
-   - **Ao voltar para o Calendário:** A view de interações é descarregada (`interacoesView.destroy()`) e a grade do calendário é renderizada novamente sob demanda.
+   - **Ao clicar em Clientes:** As demais views são descarregadas e são exibidos os cartões de clientes (`leads.json`) ordenados pelo último contato registrado em interações.
+   - **Ao voltar para o Calendário:** As views de interações/clientes são descarregadas e a grade do calendário é renderizada novamente sob demanda.
 3. **Feed de Cards de Interações (Opção A):**
    - Lista completa de contatos em ordem decrescente de data (e hora/ID).
    - Cada card exibe: Data formatada, Tag do Evento associado, Canal e Direção (Ativa/Receptiva), Empresa Cliente, Interlocutor, Tipo de Contato, Resumo, Detalhes e Próxima Ação Gerada.

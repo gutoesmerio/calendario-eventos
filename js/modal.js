@@ -7,6 +7,7 @@ class ModalManager {
     this.eventDetailModal = document.getElementById("event-detail-modal");
     this.dayEventsModal = document.getElementById("day-events-modal");
     this.clienteInteracoesModal = document.getElementById("cliente-interacoes-modal");
+    this.clienteEventosModal = document.getElementById("cliente-eventos-modal");
 
     this.currentEvent = null;
     this.initCloseTriggers();
@@ -667,6 +668,250 @@ class ModalManager {
     `;
 
     this.showModal(this.clienteInteracoesModal);
+  }
+
+  /**
+   * Abre o modal do cliente exibindo os eventos relacionados em ordem das últimas interações
+   */
+  showClienteEventosModal(lead) {
+    if (!this.clienteEventosModal || !lead) return;
+
+    const allInteracoes = window.interacoesStore
+      ? window.interacoesStore.getInteracoes(lead.ativo !== false)
+      : [];
+
+    const clienteInteracoes = allInteracoes.filter(i => {
+      if (lead.id !== undefined && lead.id !== null && i.lead_id !== undefined && i.lead_id !== null) {
+        if (Number(i.lead_id) === Number(lead.id)) return true;
+      }
+      if (i.empresa && lead.empresa) {
+        return i.empresa.trim().toLowerCase() === lead.empresa.trim().toLowerCase();
+      }
+      return false;
+    });
+
+    const allPropostas = window.propostasStore ? window.propostasStore.getPropostas(false) : [];
+    const clientePropostas = allPropostas.filter(p => {
+      const propLeadId = p.codigo_lead ?? p.cliente?.lead_id;
+      if (propLeadId !== undefined && propLeadId !== null && Number(propLeadId) === Number(lead.id)) {
+        return true;
+      }
+      const propCli = this.resolvePropostaCliente(p);
+      return propCli.empresa && lead.empresa && propCli.empresa.trim().toLowerCase() === lead.empresa.trim().toLowerCase();
+    });
+
+    const eventosMap = new Map();
+
+    const ensureEventoGroup = (codigoEvento) => {
+      const key = codigoEvento !== undefined && codigoEvento !== null ? String(codigoEvento) : "geral";
+      if (!eventosMap.has(key)) {
+        let nomeEvento = "Relacionamento Institucional / Geral";
+        let eventoObj = null;
+        if (codigoEvento !== undefined && codigoEvento !== null) {
+          eventoObj = window.eventStore ? window.eventStore.getEventById(codigoEvento) : null;
+          nomeEvento = eventoObj?.nome_evento || `Evento #${codigoEvento}`;
+        }
+        eventosMap.set(key, {
+          key,
+          codigo_evento: codigoEvento ?? null,
+          nome_evento: nomeEvento,
+          eventoObj,
+          interacoes: [],
+          proposta: null,
+          ultimaData: "",
+          ultimoId: 0
+        });
+      }
+      return eventosMap.get(key);
+    };
+
+    clienteInteracoes.forEach(item => {
+      const group = ensureEventoGroup(item.codigo_evento);
+      group.interacoes.push(item);
+      const d = item.data_interacao || "";
+      const id = Number(item.id_interacao || 0);
+      if (d.localeCompare(group.ultimaData) > 0 || (d === group.ultimaData && id > group.ultimoId)) {
+        group.ultimaData = d;
+        group.ultimoId = id;
+      }
+    });
+
+    clientePropostas.forEach(prop => {
+      const group = ensureEventoGroup(prop.codigo_evento);
+      if (!group.proposta || prop.ativo !== false) {
+        group.proposta = prop;
+      }
+      if (group.nome_evento.startsWith("Evento #") && prop.nome_evento) {
+        group.nome_evento = prop.nome_evento;
+      }
+    });
+
+    const eventosList = Array.from(eventosMap.values()).map(g => {
+      g.interacoes.sort((a, b) => {
+        const diff = (b.data_interacao || "").localeCompare(a.data_interacao || "");
+        if (diff !== 0) return diff;
+        return (b.id_interacao || 0) - (a.id_interacao || 0);
+      });
+      return g;
+    }).sort((a, b) => {
+      const diff = (b.ultimaData || "").localeCompare(a.ultimaData || "");
+      if (diff !== 0) return diff;
+      return (b.ultimoId || 0) - (a.ultimoId || 0);
+    });
+
+    const modalTitleEl = this.clienteEventosModal.querySelector(".modal-title");
+    if (modalTitleEl) {
+      modalTitleEl.textContent = `Cliente: ${lead.empresa}`;
+    }
+
+    this.renderClienteEventosList(lead, eventosList);
+    this.showModal(this.clienteEventosModal);
+  }
+
+  /**
+   * Renderiza a lista de eventos relacionados ao cliente em ordem de suas últimas interações
+   */
+  renderClienteEventosList(lead, eventosList) {
+    const bodyEl = this.clienteEventosModal?.querySelector(".modal-body");
+    if (!bodyEl) return;
+
+    const tempClass = {
+      "Quente": "temp-hot",
+      "Morno": "temp-warm",
+      "Frio": "temp-cold"
+    }[lead.temperatura] || "temp-default";
+
+    let eventosHtml = "";
+    if (eventosList.length === 0) {
+      eventosHtml = `
+        <div class="empty-propostas-state">
+          <span style="font-size: 2rem;">📭</span>
+          <p>Nenhum evento ou interação registrada para este cliente.</p>
+        </div>
+      `;
+    } else {
+      eventosHtml = `<div class="cliente-eventos-list">`;
+      eventosList.forEach((evGroup, idx) => {
+        const ultima = evGroup.interacoes[0];
+        const periodo = evGroup.eventoObj?.periodo?.periodo_formatado || "";
+        const local = evGroup.eventoObj?.localizacao ? `${evGroup.eventoObj.localizacao.cidade}/${evGroup.eventoObj.localizacao.estado}` : "";
+
+        eventosHtml += `
+          <div class="cliente-evento-card" data-idx="${idx}">
+            <div class="cliente-evento-main">
+              <h4 class="cliente-evento-title">${this.escapeHtml(evGroup.nome_evento)}</h4>
+              <div class="cliente-evento-meta">
+                <span>🕒 Última interação: <strong>${evGroup.ultimaData ? this.formatDateBR(evGroup.ultimaData) : "Sem interações"}</strong></span>
+                <span>💬 ${evGroup.interacoes.length} interação(ões)</span>
+                ${periodo ? `<span>📅 ${this.escapeHtml(periodo)}</span>` : ""}
+                ${local ? `<span>📍 ${this.escapeHtml(local)}</span>` : ""}
+              </div>
+              ${ultima?.resumo ? `<p class="cliente-evento-resumo"><strong>Último registro:</strong> ${this.escapeHtml(ultima.resumo)}</p>` : ""}
+            </div>
+            <div class="cliente-evento-actions">
+              ${evGroup.proposta ? `<span class="proposta-value" style="font-size: 0.9375rem;">${this.formatCurrency(evGroup.proposta.comercial?.valor_proposta)}</span>` : ""}
+              <button class="btn btn-sm btn-outline">Ver Interações →</button>
+            </div>
+          </div>
+        `;
+      });
+      eventosHtml += `</div>`;
+    }
+
+    bodyEl.innerHTML = `
+      <div class="cliente-interacoes-wrapper">
+        <div class="cliente-interacoes-header">
+          <div class="cliente-header-left">
+            <span class="cliente-evento-badge">Lead #${lead.id} ${lead.status ? `• ${this.escapeHtml(lead.status)}` : ""}</span>
+            <h2 class="cliente-modal-empresa">${this.escapeHtml(lead.empresa)}</h2>
+            <div class="cliente-dados-grid">
+              ${lead.contato_nome ? `<span>👤 <strong>Contato:</strong> ${this.escapeHtml(lead.contato_nome)}${lead.cargo ? ` (${this.escapeHtml(lead.cargo)})` : ""}</span>` : ""}
+              ${lead.telefone ? `<span>📞 <strong>Telefone:</strong> ${this.escapeHtml(lead.telefone)}</span>` : ""}
+              ${lead.email ? `<span>✉️ <strong>E-mail:</strong> ${this.escapeHtml(lead.email)}</span>` : ""}
+              ${lead.canal_preferencial ? `<span>💬 <strong>Canal:</strong> ${this.escapeHtml(lead.canal_preferencial)}</span>` : ""}
+            </div>
+          </div>
+          <div class="cliente-header-stats" style="display:flex; flex-direction:column; align-items:flex-end; gap:0.375rem;">
+            ${lead.temperatura ? `<span class="temp-badge ${tempClass}">${this.escapeHtml(lead.temperatura)}</span>` : ""}
+            <span class="stats-total-badge">${eventosList.length} evento(s) relacionado(s)</span>
+          </div>
+        </div>
+
+        <div class="cliente-timeline-container">
+          <h3 class="cliente-timeline-title">Eventos Relacionados (Ordenados pela Última Interação)</h3>
+          ${eventosHtml}
+        </div>
+      </div>
+    `;
+
+    bodyEl.querySelectorAll(".cliente-evento-card").forEach(card => {
+      card.addEventListener("click", () => {
+        const idx = Number(card.getAttribute("data-idx"));
+        this.renderClienteEventoInteracoesDetalhe(lead, eventosList[idx], eventosList);
+      });
+    });
+  }
+
+  /**
+   * Exibe todas as interações de um evento específico com aquele cliente
+   */
+  renderClienteEventoInteracoesDetalhe(lead, eventoGroup, eventosList) {
+    const bodyEl = this.clienteEventosModal?.querySelector(".modal-body");
+    if (!bodyEl || !eventoGroup) return;
+
+    let propostaSnippetHtml = "";
+    if (eventoGroup.proposta) {
+      const prop = eventoGroup.proposta;
+      const tempClass = {
+        "Quente": "temp-hot",
+        "Morno": "temp-warm",
+        "Frio": "temp-cold"
+      }[prop.comercial?.temperatura] || "temp-default";
+
+      propostaSnippetHtml = `
+        <div class="cliente-proposta-banner">
+          <div class="banner-left">
+            <span class="proposta-ref-tag">Proposta #${prop.id_proposta}</span>
+            <span class="banner-estagio">📊 ${this.escapeHtml(prop.comercial?.estagio_proposta || "Em Negociação")}</span>
+            ${prop.estande?.metragem_m2 ? `<span class="banner-m2">🏗️ ${prop.estande.metragem_m2} m² (${this.escapeHtml(prop.estande.tipo_estande || "")})</span>` : ""}
+          </div>
+          <div class="banner-right">
+            <span class="temp-badge ${tempClass}">🔥 ${prop.comercial?.temperatura || "N/D"}</span>
+            <span class="banner-valor">${this.formatCurrency(prop.comercial?.valor_proposta)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    bodyEl.innerHTML = `
+      <div class="cliente-interacoes-wrapper">
+        <button id="btn-back-to-cliente-eventos" class="btn btn-sm btn-outline btn-back">
+          ◀ Voltar para eventos do cliente
+        </button>
+
+        <div class="cliente-interacoes-header">
+          <div class="cliente-header-left">
+            <span class="cliente-evento-badge">📅 ${this.escapeHtml(eventoGroup.nome_evento)}</span>
+            <h2 class="cliente-modal-empresa">${this.escapeHtml(lead.empresa)}</h2>
+            ${lead.contato_nome ? `<p class="cliente-modal-contato">👤 <strong>Interlocutor:</strong> ${this.escapeHtml(lead.contato_nome)}${lead.cargo ? ` (${this.escapeHtml(lead.cargo)})` : ""}</p>` : ""}
+          </div>
+          <div class="cliente-header-stats">
+            <span class="stats-total-badge">${eventoGroup.interacoes.length} interações neste evento</span>
+          </div>
+        </div>
+
+        ${propostaSnippetHtml}
+
+        <div class="cliente-timeline-container">
+          <h3 class="cliente-timeline-title">Todas as Interações do Evento com o Cliente (Mais Recente no Topo)</h3>
+          ${this.renderInteracoesTimeline(eventoGroup.interacoes)}
+        </div>
+      </div>
+    `;
+
+    document.getElementById("btn-back-to-cliente-eventos")?.addEventListener("click", () => {
+      this.renderClienteEventosList(lead, eventosList);
+    });
   }
 
   escapeHtml(str) {

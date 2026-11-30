@@ -8,10 +8,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   const navBtnCalendar = document.getElementById("nav-btn-calendar");
   const navBtnInteracoes = document.getElementById("nav-btn-interacoes");
   const navInteracoesCount = document.getElementById("nav-interacoes-count");
+  const navBtnClientes = document.getElementById("nav-btn-clientes");
+  const navClientesCount = document.getElementById("nav-clientes-count");
   const calendarControlsWrapper = document.getElementById("calendar-header-controls");
 
   const calendarContainer = document.getElementById("calendar-container");
   const interacoesContainer = document.getElementById("interacoes-container");
+  const clientesContainer = document.getElementById("clientes-container");
 
   // Elementos de Controle do Calendário
   const periodTitleEl = document.getElementById("current-period-title");
@@ -56,6 +59,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  // Instância do Gerenciador de Clientes
+  const clientesView = new window.ClientesViewManager({
+    onCardClick: (lead) => {
+      modalManager.showClienteEventosModal(lead);
+    }
+  });
+
   function updatePeriodLabel() {
     if (periodTitleEl && calendar) {
       periodTitleEl.textContent = calendar.getCurrentPeriodLabel();
@@ -74,8 +84,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function updateNavBadge() {
     if (navInteracoesCount && window.interacoesStore) {
-      const total = window.interacoesStore.getInteracoes().length;
-      navInteracoesCount.textContent = total;
+      navInteracoesCount.textContent = window.interacoesStore.getInteracoes().length;
+    }
+    if (navClientesCount && window.leadsStore) {
+      navClientesCount.textContent = window.leadsStore.getLeads().length;
     }
   }
 
@@ -87,37 +99,27 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     activeAppView = targetView;
 
+    navBtnCalendar.classList.toggle("active", activeAppView === "calendar");
+    navBtnInteracoes.classList.toggle("active", activeAppView === "interacoes");
+    if (navBtnClientes) {
+      navBtnClientes.classList.toggle("active", activeAppView === "clientes");
+    }
+
+    if (calendarControlsWrapper) {
+      calendarControlsWrapper.style.display = activeAppView === "calendar" ? "flex" : "none";
+    }
+
+    if (activeAppView !== "calendar") calendar.destroy();
+    if (activeAppView !== "interacoes") interacoesView.destroy();
+    if (activeAppView !== "clientes") clientesView.destroy();
+
     if (activeAppView === "calendar") {
-      // 1. Atualizar botões de navegação no topo
-      navBtnCalendar.classList.add("active");
-      navBtnInteracoes.classList.remove("active");
-
-      // 2. Reexibir a barra de controles de período e visualização do calendário
-      if (calendarControlsWrapper) {
-        calendarControlsWrapper.style.display = "flex";
-      }
-
-      // 3. Descarregar completamente a view de interações do DOM
-      interacoesView.destroy();
-
-      // 4. Carregar e renderizar a view do calendário
       calendar.render();
       updatePeriodLabel();
     } else if (activeAppView === "interacoes") {
-      // 1. Atualizar botões de navegação no topo
-      navBtnInteracoes.classList.add("active");
-      navBtnCalendar.classList.remove("active");
-
-      // 2. Ocultar controles exclusivos do calendário
-      if (calendarControlsWrapper) {
-        calendarControlsWrapper.style.display = "none";
-      }
-
-      // 3. Descarregar completamente a view do calendário do DOM
-      calendar.destroy();
-
-      // 4. Carregar e renderizar a view dos cards de interações em ordem decrescente
       interacoesView.render(interacoesContainer);
+    } else if (activeAppView === "clientes") {
+      clientesView.render(clientesContainer);
     }
   }
 
@@ -129,6 +131,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   navBtnInteracoes.addEventListener("click", () => {
     switchAppView("interacoes");
   });
+
+  if (navBtnClientes) {
+    navBtnClientes.addEventListener("click", () => {
+      switchAppView("clientes");
+    });
+  }
 
   // Controles de Navegação Anterior / Próximo do Calendário
   prevBtn.addEventListener("click", () => {
@@ -178,8 +186,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (window.leadsStore) {
     window.leadsStore.subscribe(() => {
+      updateNavBadge();
       if (modalManager.currentEvent) {
         modalManager.showEventDetails(modalManager.currentEvent);
+      }
+      if (activeAppView === "clientes") {
+        clientesView.renderCardsOnly();
       }
     });
   }
@@ -188,6 +200,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateNavBadge();
     if (activeAppView === "interacoes") {
       interacoesView.renderCardsOnly();
+    } else if (activeAppView === "clientes") {
+      clientesView.renderCardsOnly();
     }
   });
 
