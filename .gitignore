@@ -12,6 +12,9 @@ yarn-error.log*
 # Vercel
 .vercel/
 
+# Backend separado (repositório próprio)
+back/
+
 # Sistema operacional
 .DS_Store
 Thumbs.db
