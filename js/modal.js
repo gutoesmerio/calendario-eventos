@@ -568,20 +568,20 @@ class ModalManager {
     
     // Filtrar interações do mesmo cliente no mesmo evento
     const clienteInteracoes = allInteracoes.filter(i => {
-      const mesmoCliente = (interacaoRef.lead_id && i.lead_id === interacaoRef.lead_id) || 
+      const mesmoCliente = (interacaoRef.lead_id && window.sameId(i.lead_id, interacaoRef.lead_id)) ||
                            (i.empresa && interacaoRef.empresa && i.empresa.trim().toLowerCase() === interacaoRef.empresa.trim().toLowerCase());
-      
+
       if (!mesmoCliente) return false;
 
       if (interacaoRef.codigo_evento) {
-        return Number(i.codigo_evento) === Number(interacaoRef.codigo_evento);
+        return window.sameId(i.codigo_evento, interacaoRef.codigo_evento);
       } else {
         return !i.codigo_evento;
       }
     }).sort((a, b) => {
       const diff = (b.data_interacao || "").localeCompare(a.data_interacao || "");
       if (diff !== 0) return diff;
-      return (b.id_interacao || 0) - (a.id_interacao || 0);
+      return window.compareIdsDesc ? window.compareIdsDesc(a.id_interacao, b.id_interacao) : 0;
     });
 
     // Resolver Nome do Evento
@@ -602,9 +602,9 @@ class ModalManager {
     if (window.propostasStore && interacaoRef.codigo_evento) {
       const propsDoEvento = window.propostasStore.getPropostasByEventoId(interacaoRef.codigo_evento);
       propostaVinculada = propsDoEvento.find(p => {
-        if (interacaoRef.id_proposta && p.id_proposta === interacaoRef.id_proposta) return true;
+        if (interacaoRef.id_proposta && window.sameId(p.id_proposta, interacaoRef.id_proposta)) return true;
         const propCliente = this.resolvePropostaCliente(p);
-        if (interacaoRef.lead_id && Number(propCliente.lead_id) === Number(interacaoRef.lead_id)) return true;
+        if (interacaoRef.lead_id && window.sameId(propCliente.lead_id, interacaoRef.lead_id)) return true;
         if (interacaoRef.empresa && propCliente.empresa && propCliente.empresa.trim().toLowerCase() === interacaoRef.empresa.trim().toLowerCase()) return true;
         return false;
       });
@@ -682,7 +682,7 @@ class ModalManager {
 
     const clienteInteracoes = allInteracoes.filter(i => {
       if (lead.id !== undefined && lead.id !== null && i.lead_id !== undefined && i.lead_id !== null) {
-        if (Number(i.lead_id) === Number(lead.id)) return true;
+        if (window.sameId(i.lead_id, lead.id)) return true;
       }
       if (i.empresa && lead.empresa) {
         return i.empresa.trim().toLowerCase() === lead.empresa.trim().toLowerCase();
@@ -693,7 +693,7 @@ class ModalManager {
     const allPropostas = window.propostasStore ? window.propostasStore.getPropostas(false) : [];
     const clientePropostas = allPropostas.filter(p => {
       const propLeadId = p.codigo_lead ?? p.cliente?.lead_id;
-      if (propLeadId !== undefined && propLeadId !== null && Number(propLeadId) === Number(lead.id)) {
+      if (propLeadId !== undefined && propLeadId !== null && window.sameId(propLeadId, lead.id)) {
         return true;
       }
       const propCli = this.resolvePropostaCliente(p);
@@ -719,7 +719,7 @@ class ModalManager {
           interacoes: [],
           proposta: null,
           ultimaData: "",
-          ultimoId: 0
+          ultimoId: ""
         });
       }
       return eventosMap.get(key);
@@ -729,8 +729,9 @@ class ModalManager {
       const group = ensureEventoGroup(item.codigo_evento);
       group.interacoes.push(item);
       const d = item.data_interacao || "";
-      const id = Number(item.id_interacao || 0);
-      if (d.localeCompare(group.ultimaData) > 0 || (d === group.ultimaData && id > group.ultimoId)) {
+      const id = item.id_interacao ?? "";
+      const idBetter = window.compareIdsDesc ? window.compareIdsDesc(group.ultimoId, id) > 0 : false;
+      if (d.localeCompare(group.ultimaData) > 0 || (d === group.ultimaData && idBetter)) {
         group.ultimaData = d;
         group.ultimoId = id;
       }
@@ -750,13 +751,13 @@ class ModalManager {
       g.interacoes.sort((a, b) => {
         const diff = (b.data_interacao || "").localeCompare(a.data_interacao || "");
         if (diff !== 0) return diff;
-        return (b.id_interacao || 0) - (a.id_interacao || 0);
+        return window.compareIdsDesc ? window.compareIdsDesc(a.id_interacao, b.id_interacao) : 0;
       });
       return g;
     }).sort((a, b) => {
       const diff = (b.ultimaData || "").localeCompare(a.ultimaData || "");
       if (diff !== 0) return diff;
-      return (b.ultimoId || 0) - (a.ultimoId || 0);
+      return window.compareIdsDesc ? window.compareIdsDesc(a.ultimoId, b.ultimoId) : 0;
     });
 
     const modalTitleEl = this.clienteEventosModal.querySelector(".modal-title");

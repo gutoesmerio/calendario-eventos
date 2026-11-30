@@ -8025,6 +8025,27 @@ const DEFAULT_INTERACOES = [
   }
 ];
 
+const API_CONFIG = {
+  baseUrl: "https://back-calendario-sandy.vercel.app/api",
+  apiKey: "usuariofront"
+};
+
+function sameId(a, b) {
+  return a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b);
+}
+
+function compareIdsDesc(a, b) {
+  const na = Number(a);
+  const nb = Number(b);
+  if (!Number.isNaN(na) && !Number.isNaN(nb) && String(a).trim() !== "" && String(b).trim() !== "") {
+    return nb - na;
+  }
+  return String(b || "").localeCompare(String(a || ""));
+}
+
+window.sameId = sameId;
+window.compareIdsDesc = compareIdsDesc;
+
 class EventStore {
   constructor() {
     this.events = [...DEFAULT_EVENTS];
@@ -8036,7 +8057,7 @@ class EventStore {
   }
 
   getEventById(id) {
-    return this.events.find(ev => ev.id === Number(id));
+    return this.events.find(ev => sameId(ev.id, id));
   }
 
   setEvents(newEvents) {
@@ -8071,7 +8092,7 @@ class LeadsStore {
 
   getLeadById(id) {
     if (id === null || id === undefined) return null;
-    return this.leads.find(l => Number(l.id) === Number(id)) || null;
+    return this.leads.find(l => sameId(l.id, id)) || null;
   }
 
   setLeads(newLeads) {
@@ -8105,7 +8126,7 @@ class PropostasStore {
   }
 
   getPropostasByEventoId(codigoEvento, onlyActive = true) {
-    return this.getPropostas(onlyActive).filter(p => Number(p.codigo_evento) === Number(codigoEvento));
+    return this.getPropostas(onlyActive).filter(p => sameId(p.codigo_evento, codigoEvento));
   }
 
   setPropostas(newPropostas) {
@@ -8146,16 +8167,20 @@ class InteracoesStore {
     if (!prop) return [];
     const propLeadId = prop.codigo_lead ?? prop.cliente?.lead_id;
     return this.getInteracoes(onlyActive).filter(item => {
-      if (item.id_proposta && prop.id_proposta && Number(item.id_proposta) === Number(prop.id_proposta)) {
+      if (item.id_proposta && prop.id_proposta && sameId(item.id_proposta, prop.id_proposta)) {
         return true;
       }
-      if (item.lead_id && propLeadId && Number(item.lead_id) === Number(propLeadId)) {
-        if (!item.codigo_evento || Number(item.codigo_evento) === Number(prop.codigo_evento)) {
+      if (item.lead_id && propLeadId && sameId(item.lead_id, propLeadId)) {
+        if (!item.codigo_evento || sameId(item.codigo_evento, prop.codigo_evento)) {
           return true;
         }
       }
       return false;
-    }).sort((a, b) => (b.data_interacao || "").localeCompare(a.data_interacao || ""));
+    }).sort((a, b) => {
+      const diff = (b.data_interacao || "").localeCompare(a.data_interacao || "");
+      if (diff !== 0) return diff;
+      return compareIdsDesc(a.id_interacao, b.id_interacao);
+    });
   }
 
   setInteracoes(newInteracoes) {
@@ -8180,65 +8205,63 @@ window.leadsStore = new LeadsStore();
 window.propostasStore = new PropostasStore();
 window.interacoesStore = new InteracoesStore();
 
+async function fetchEndpointWithFallback(apiPath, localPath) {
+  try {
+    const resApi = await fetch(`${API_CONFIG.baseUrl}${apiPath}`, {
+      headers: { "x-api-key": API_CONFIG.apiKey }
+    });
+    if (resApi.ok) {
+      const data = await resApi.json();
+      if (Array.isArray(data)) {
+        return { source: "api", data };
+      }
+    }
+  } catch (err) {
+    console.info(`[DataStore] API indisponível para ${apiPath}, tentando arquivo local:`, err.message);
+  }
+
+  try {
+    const resLocal = await fetch(localPath);
+    if (resLocal.ok) {
+      const data = await resLocal.json();
+      if (Array.isArray(data)) {
+        return { source: "local", data };
+      }
+    }
+  } catch (err) {
+    console.info(`[DataStore] Fetch local de ${localPath} indisponível:`, err.message);
+  }
+
+  return null;
+}
+
 /**
- * Carrega automaticamente os dados dos arquivos locais na pasta data/
- * - data/eventos_ativos.json
- * - data/leads.json
- * - data/propostas_ativas.json
- * - data/interacoes.json
- * (Funciona em servidores HTTP locais; se aberto via file:///, o navegador usa os datasets nativos acima)
+ * Carrega automaticamente os dados da API REST (Next.js + PostgreSQL)
+ * com fallback automático para os arquivos JSON locais em data/
  */
 async function loadDataFromFiles() {
-  try {
-    const resEvents = await fetch("data/eventos_ativos.json");
-    if (resEvents.ok) {
-      const eventos = await resEvents.json();
-      if (Array.isArray(eventos)) {
-        window.eventStore.setEvents(eventos);
-        console.log(`[DataStore] ${eventos.length} eventos carregados de data/eventos_ativos.json`);
-      }
-    }
-  } catch (err) {
-    console.info("[DataStore] Fetch local de eventos_ativos.json (navegador bloqueia CORS em file:///):", err.message);
-  }
+  const [eventosRes, leadsRes, propostasRes, interacoesRes] = await Promise.all([
+    fetchEndpointWithFallback("/eventos", "data/eventos_ativos.json"),
+    fetchEndpointWithFallback("/leads", "data/leads.json"),
+    fetchEndpointWithFallback("/propostas", "data/propostas_ativas.json"),
+    fetchEndpointWithFallback("/interacoes", "data/interacoes.json")
+  ]);
 
-  try {
-    const resLeads = await fetch("data/leads.json");
-    if (resLeads.ok) {
-      const leads = await resLeads.json();
-      if (Array.isArray(leads)) {
-        window.leadsStore.setLeads(leads);
-        console.log(`[DataStore] ${leads.length} leads carregados de data/leads.json`);
-      }
-    }
-  } catch (err) {
-    console.info("[DataStore] Fetch local de leads.json:", err.message);
+  if (eventosRes) {
+    window.eventStore.setEvents(eventosRes.data);
+    console.log(`[DataStore] ${eventosRes.data.length} eventos carregados (${eventosRes.source})`);
   }
-
-  try {
-    const resPropostas = await fetch("data/propostas_ativas.json");
-    if (resPropostas.ok) {
-      const propostas = await resPropostas.json();
-      if (Array.isArray(propostas)) {
-        window.propostasStore.setPropostas(propostas);
-        console.log(`[DataStore] ${propostas.length} propostas carregadas de data/propostas_ativas.json`);
-      }
-    }
-  } catch (err) {
-    console.info("[DataStore] Fetch local de propostas_ativas.json (navegador bloqueia CORS em file:///):", err.message);
+  if (leadsRes) {
+    window.leadsStore.setLeads(leadsRes.data);
+    console.log(`[DataStore] ${leadsRes.data.length} leads carregados (${leadsRes.source})`);
   }
-
-  try {
-    const resInteracoes = await fetch("data/interacoes.json");
-    if (resInteracoes.ok) {
-      const interacoes = await resInteracoes.json();
-      if (Array.isArray(interacoes)) {
-        window.interacoesStore.setInteracoes(interacoes);
-        console.log(`[DataStore] ${interacoes.length} interações carregadas de data/interacoes.json`);
-      }
-    }
-  } catch (err) {
-    console.info("[DataStore] Fetch local de interacoes.json (navegador bloqueia CORS em file:///):", err.message);
+  if (propostasRes) {
+    window.propostasStore.setPropostas(propostasRes.data);
+    console.log(`[DataStore] ${propostasRes.data.length} propostas carregadas (${propostasRes.source})`);
+  }
+  if (interacoesRes) {
+    window.interacoesStore.setInteracoes(interacoesRes.data);
+    console.log(`[DataStore] ${interacoesRes.data.length} interações carregadas (${interacoesRes.source})`);
   }
 }
 

@@ -1,5 +1,5 @@
 /**
- * colors.js - Paleta determinística e acessível para eventos
+ * colors.js - Paleta determinística e acessível para eventos (suporta IDs numéricos e UUIDs)
  */
 
 const EVENT_PALETTE = [
@@ -18,13 +18,25 @@ const EVENT_PALETTE = [
 ];
 
 /**
- * Retorna as cores calculadas de forma determinística para um evento com base no ID.
- * @param {number} id 
+ * Retorna as cores calculadas de forma determinística para um evento com base no ID (número ou UUID).
+ * @param {number|string} id
  * @returns {{bg: string, border: string, text: string}}
  */
 function getEventColor(id) {
-  const index = Math.abs(id) % EVENT_PALETTE.length;
-  return EVENT_PALETTE[index];
+  if (id === null || id === undefined) return EVENT_PALETTE[0];
+
+  const numeric = Number(id);
+  if (!Number.isNaN(numeric) && String(id).trim() !== "") {
+    return EVENT_PALETTE[Math.abs(numeric) % EVENT_PALETTE.length];
+  }
+
+  const str = String(id);
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return EVENT_PALETTE[(hash >>> 0) % EVENT_PALETTE.length];
 }
 
 window.getEventColor = getEventColor;

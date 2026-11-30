@@ -44,7 +44,7 @@ class ClientesViewManager {
 
     interacoes.forEach(item => {
       const dataStr = item.data_interacao || "";
-      const idInt = Number(item.id_interacao || 0);
+      const idInt = item.id_interacao ?? "";
 
       const updateEntry = (map, key) => {
         if (!key) return;
@@ -52,7 +52,7 @@ class ClientesViewManager {
         if (!entry) {
           entry = {
             lastDate: "",
-            lastId: 0,
+            lastId: "",
             lastResumo: "",
             count: 0,
             eventos: new Set()
@@ -60,10 +60,11 @@ class ClientesViewManager {
           map.set(key, entry);
         }
         entry.count += 1;
-        entry.eventos.add(item.codigo_evento ?? "geral");
+        entry.eventos.add(item.codigo_evento ? String(item.codigo_evento) : "geral");
 
         const cmp = dataStr.localeCompare(entry.lastDate);
-        if (cmp > 0 || (cmp === 0 && idInt > entry.lastId)) {
+        const idBetter = window.compareIdsDesc ? window.compareIdsDesc(entry.lastId, idInt) > 0 : false;
+        if (cmp > 0 || (cmp === 0 && idBetter)) {
           entry.lastDate = dataStr;
           entry.lastId = idInt;
           entry.lastResumo = item.resumo || "";
@@ -71,7 +72,7 @@ class ClientesViewManager {
       };
 
       if (item.lead_id !== undefined && item.lead_id !== null) {
-        updateEntry(statsByLeadId, Number(item.lead_id));
+        updateEntry(statsByLeadId, String(item.lead_id));
       }
       if (item.empresa) {
         updateEntry(statsByEmpresa, item.empresa.trim().toLowerCase());
@@ -79,11 +80,11 @@ class ClientesViewManager {
     });
 
     return leads.map(lead => {
-      const byId = statsByLeadId.get(Number(lead.id));
+      const byId = statsByLeadId.get(String(lead.id));
       const byEmp = lead.empresa ? statsByEmpresa.get(lead.empresa.trim().toLowerCase()) : null;
       const stats = byId || byEmp || {
         lastDate: "",
-        lastId: 0,
+        lastId: "",
         lastResumo: "",
         count: 0,
         eventos: new Set()
@@ -105,10 +106,12 @@ class ClientesViewManager {
       const dateCmp = (b.effectiveLastDate || "").localeCompare(a.effectiveLastDate || "");
       if (dateCmp !== 0) return dateCmp;
 
-      const idCmp = (b.lastInteractionId || 0) - (a.lastInteractionId || 0);
-      if (idCmp !== 0) return idCmp;
-
-      return (b.lead.id || 0) - (a.lead.id || 0);
+      if (window.compareIdsDesc) {
+        const idCmp = window.compareIdsDesc(a.lastInteractionId, b.lastInteractionId);
+        if (idCmp !== 0) return idCmp;
+        return window.compareIdsDesc(a.lead.id, b.lead.id);
+      }
+      return 0;
     });
   }
 

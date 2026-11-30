@@ -71,7 +71,7 @@ class InteracoesViewManager {
     return [...interacoes].sort((a, b) => {
       const dataDiff = (b.data_interacao || "").localeCompare(a.data_interacao || "");
       if (dataDiff !== 0) return dataDiff;
-      return (b.id_interacao || 0) - (a.id_interacao || 0);
+      return window.compareIdsDesc ? window.compareIdsDesc(a.id_interacao, b.id_interacao) : 0;
     });
   }
 
