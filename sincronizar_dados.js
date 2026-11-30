@@ -5,11 +5,13 @@ const dataDir = path.join(__dirname, 'data');
 const eventosPath = path.join(dataDir, 'eventos_ativos.json');
 const propostasPath = path.join(dataDir, 'propostas_ativas.json');
 const interacoesPath = path.join(dataDir, 'interacoes.json');
+const leadsPath = path.join(dataDir, 'leads.json');
 
 try {
   const eventos = JSON.parse(fs.readFileSync(eventosPath, 'utf8'));
   const propostas = JSON.parse(fs.readFileSync(propostasPath, 'utf8'));
   const interacoes = JSON.parse(fs.readFileSync(interacoesPath, 'utf8'));
+  const leads = fs.existsSync(leadsPath) ? JSON.parse(fs.readFileSync(leadsPath, 'utf8')) : [];
 
   console.log(`\n======================================================`);
   console.log(` Sincronizador de Dados - Calendário de Eventos`);
@@ -17,8 +19,9 @@ try {
   console.log(` -> ${eventos.length} Eventos encontrados em eventos_ativos.json`);
   console.log(` -> ${propostas.length} Propostas encontradas em propostas_ativas.json`);
   console.log(` -> ${interacoes.length} Interações encontradas em interacoes.json`);
+  console.log(` -> ${leads.length} Leads encontrados em leads.json`);
 
-  const dataJsHeader = `/**\n * data.js - Repositório de dados e manipulador de eventos, propostas e interações\n */\n\n// Dados base de eventos ativos (carregamento garantido mesmo via file:///)\nconst DEFAULT_EVENTS = ` + JSON.stringify(eventos, null, 2) + `;\n\n// Dados base de propostas ativas (carregamento garantido mesmo via file:///)\nconst DEFAULT_PROPOSTAS = ` + JSON.stringify(propostas, null, 2) + `;\n\n// Dados base de interações (carregamento garantido mesmo via file:///)\nconst DEFAULT_INTERACOES = ` + JSON.stringify(interacoes, null, 2) + `;\n\n`;
+  const dataJsHeader = `/**\n * data.js - Repositório de dados e manipulador de eventos, propostas, leads e interações\n */\n\n// Dados base de eventos ativos (carregamento garantido mesmo via file:///)\nconst DEFAULT_EVENTS = ` + JSON.stringify(eventos, null, 2) + `;\n\n// Dados base de propostas ativas (carregamento garantido mesmo via file:///)\nconst DEFAULT_PROPOSTAS = ` + JSON.stringify(propostas, null, 2) + `;\n\n// Dados base de leads comerciais (carregamento garantido mesmo via file:///)\nconst DEFAULT_LEADS = ` + JSON.stringify(leads, null, 2) + `;\n\n// Dados base de interações (carregamento garantido mesmo via file:///)\nconst DEFAULT_INTERACOES = ` + JSON.stringify(interacoes, null, 2) + `;\n\n`;
 
   const classesAndLogic = `class EventStore {
   constructor() {
@@ -51,18 +54,56 @@ try {
   }
 }
 
+class LeadsStore {
+  constructor() {
+    this.leads = [...DEFAULT_LEADS];
+    this.listeners = [];
+  }
+
+  getLeads(onlyActive = true) {
+    if (onlyActive) {
+      return this.leads.filter(l => l.ativo !== false);
+    }
+    return this.leads;
+  }
+
+  getLeadById(id) {
+    if (id === null || id === undefined) return null;
+    return this.leads.find(l => Number(l.id) === Number(id)) || null;
+  }
+
+  setLeads(newLeads) {
+    if (!Array.isArray(newLeads)) {
+      throw new Error("O payload deve ser uma lista (array) de leads.");
+    }
+    this.leads = newLeads;
+    this.notifyListeners();
+  }
+
+  subscribe(callback) {
+    this.listeners.push(callback);
+  }
+
+  notifyListeners() {
+    this.listeners.forEach(cb => cb(this.leads));
+  }
+}
+
 class PropostasStore {
   constructor() {
     this.propostas = [...DEFAULT_PROPOSTAS];
     this.listeners = [];
   }
 
-  getPropostas() {
+  getPropostas(onlyActive = true) {
+    if (onlyActive) {
+      return this.propostas.filter(p => p.ativo !== false);
+    }
     return this.propostas;
   }
 
-  getPropostasByEventoId(codigoEvento) {
-    return this.propostas.filter(p => Number(p.codigo_evento) === Number(codigoEvento));
+  getPropostasByEventoId(codigoEvento, onlyActive = true) {
+    return this.getPropostas(onlyActive).filter(p => Number(p.codigo_evento) === Number(codigoEvento));
   }
 
   setPropostas(newPropostas) {
@@ -97,15 +138,16 @@ class InteracoesStore {
 
   /**
    * Retorna as interações filtradas para uma proposta específica
-   * Conecta por id_proposta OU (lead_id + codigo_evento)
+   * Conecta por id_proposta OU (codigo_lead/lead_id + codigo_evento)
    */
   getInteracoesByProposta(prop, onlyActive = true) {
     if (!prop) return [];
+    const propLeadId = prop.codigo_lead ?? prop.cliente?.lead_id;
     return this.getInteracoes(onlyActive).filter(item => {
       if (item.id_proposta && prop.id_proposta && Number(item.id_proposta) === Number(prop.id_proposta)) {
         return true;
       }
-      if (item.lead_id && prop.cliente?.lead_id && Number(item.lead_id) === Number(prop.cliente.lead_id)) {
+      if (item.lead_id && propLeadId && Number(item.lead_id) === Number(propLeadId)) {
         if (!item.codigo_evento || Number(item.codigo_evento) === Number(prop.codigo_evento)) {
           return true;
         }
@@ -132,12 +174,14 @@ class InteracoesStore {
 }
 
 window.eventStore = new EventStore();
+window.leadsStore = new LeadsStore();
 window.propostasStore = new PropostasStore();
 window.interacoesStore = new InteracoesStore();
 
 /**
  * Carrega automaticamente os dados dos arquivos locais na pasta data/
  * - data/eventos_ativos.json
+ * - data/leads.json
  * - data/propostas_ativas.json
  * - data/interacoes.json
  * (Funciona em servidores HTTP locais; se aberto via file:///, o navegador usa os datasets nativos acima)
@@ -154,6 +198,19 @@ async function loadDataFromFiles() {
     }
   } catch (err) {
     console.info("[DataStore] Fetch local de eventos_ativos.json (navegador bloqueia CORS em file:///):", err.message);
+  }
+
+  try {
+    const resLeads = await fetch("data/leads.json");
+    if (resLeads.ok) {
+      const leads = await resLeads.json();
+      if (Array.isArray(leads)) {
+        window.leadsStore.setLeads(leads);
+        console.log(\`[DataStore] \${leads.length} leads carregados de data/leads.json\`);
+      }
+    }
+  } catch (err) {
+    console.info("[DataStore] Fetch local de leads.json:", err.message);
   }
 
   try {

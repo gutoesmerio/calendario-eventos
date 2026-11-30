@@ -57,6 +57,52 @@ class ModalManager {
   }
 
   /**
+   * Resolve os dados do cliente/lead de uma proposta normalizada (via codigo_lead -> leadsStore)
+   * mantendo retrocompatibilidade com o formato antigo (prop.cliente)
+   */
+  resolvePropostaCliente(prop) {
+    if (!prop) return { empresa: "Empresa N/D" };
+    const leadId = prop.codigo_lead ?? prop.cliente?.lead_id;
+    const lead = (window.leadsStore && leadId !== undefined && leadId !== null)
+      ? window.leadsStore.getLeadById(leadId)
+      : null;
+
+    if (lead) {
+      return {
+        lead_id: lead.id,
+        empresa: lead.empresa || prop.cliente?.empresa || "Empresa N/D",
+        contato_principal: lead.contato_nome || prop.cliente?.contato_principal || "N/D",
+        cargo: lead.cargo || prop.cliente?.cargo || "",
+        canal_preferencial: lead.canal_preferencial || prop.cliente?.canal_preferencial || "",
+        telefone: lead.telefone || prop.cliente?.telefone || "",
+        email: lead.email || prop.cliente?.email || ""
+      };
+    }
+
+    return {
+      lead_id: prop.cliente?.lead_id ?? prop.codigo_lead ?? null,
+      empresa: prop.cliente?.empresa || "Empresa N/D",
+      contato_principal: prop.cliente?.contato_principal || "N/D",
+      cargo: prop.cliente?.cargo || "",
+      canal_preferencial: prop.cliente?.canal_preferencial || "",
+      telefone: prop.cliente?.telefone || "",
+      email: prop.cliente?.email || ""
+    };
+  }
+
+  /**
+   * Resolve o nome do evento associado à proposta (via codigo_evento -> eventStore)
+   */
+  resolvePropostaEventoNome(prop) {
+    if (!prop) return "Evento N/D";
+    if (prop.codigo_evento && window.eventStore) {
+      const ev = window.eventStore.getEventById(prop.codigo_evento);
+      if (ev && ev.nome_evento) return ev.nome_evento;
+    }
+    return prop.nome_evento || (prop.codigo_evento ? `Evento #${prop.codigo_evento}` : "Evento N/D");
+  }
+
+  /**
    * Exibe o modal do evento com abas [Detalhes do Evento] e [Propostas Ativas]
    */
   showEventDetails(event) {
@@ -208,6 +254,7 @@ class ModalManager {
     `;
 
     propostas.forEach((prop, index) => {
+      const cliente = this.resolvePropostaCliente(prop);
       const tempClass = {
         "Quente": "temp-hot",
         "Morno": "temp-warm",
@@ -218,13 +265,13 @@ class ModalManager {
         <div class="proposta-company-card" data-index="${index}">
           <div class="proposta-company-main">
             <div class="proposta-company-header">
-              <h4 class="company-name">${this.escapeHtml(prop.cliente.empresa)}</h4>
+              <h4 class="company-name">${this.escapeHtml(cliente.empresa)}</h4>
               <span class="temp-badge ${tempClass}">
                 🔥 ${prop.comercial?.temperatura || "N/D"}
               </span>
             </div>
             <div class="proposta-company-meta">
-              <span>👤 ${this.escapeHtml(prop.cliente.contato_principal)} (${this.escapeHtml(prop.cliente.cargo || "Contato")})</span>
+              <span>👤 ${this.escapeHtml(cliente.contato_principal)} (${this.escapeHtml(cliente.cargo || "Contato")})</span>
               ${prop.estande?.localizacao_estande ? `<span>📍 ${this.escapeHtml(prop.estande.localizacao_estande)}</span>` : ""}
               <span>📊 ${this.escapeHtml(prop.comercial.estagio_proposta)}</span>
             </div>
@@ -256,6 +303,9 @@ class ModalManager {
     const container = document.getElementById("propostas-container");
     if (!container) return;
 
+    const cliente = this.resolvePropostaCliente(prop);
+    const nomeEvento = this.resolvePropostaEventoNome(prop);
+
     const tempClass = {
       "Quente": "temp-hot",
       "Morno": "temp-warm",
@@ -275,8 +325,8 @@ class ModalManager {
         <div class="proposta-header-card">
           <div class="proposta-header-info">
             <span class="proposta-id-badge">Proposta #${prop.id_proposta}</span>
-            <h3 class="proposta-company-title">${this.escapeHtml(prop.cliente.empresa)}</h3>
-            <p class="proposta-event-name">Evento: ${this.escapeHtml(prop.nome_evento)}</p>
+            <h3 class="proposta-company-title">${this.escapeHtml(cliente.empresa)}</h3>
+            <p class="proposta-event-name">Evento: ${this.escapeHtml(nomeEvento)}</p>
           </div>
           <div class="proposta-header-commercial">
             <span class="temp-badge ${tempClass}">Temperatura: ${prop.comercial?.temperatura || "N/D"}</span>
@@ -301,12 +351,12 @@ class ModalManager {
             <!-- 1. Dados do Cliente / Lead -->
             <div class="detail-section">
               <h3>👤 Dados do Cliente / Contato</h3>
-              <p><strong>Empresa:</strong> ${this.escapeHtml(prop.cliente.empresa)}</p>
-              <p><strong>Contato Principal:</strong> ${this.escapeHtml(prop.cliente.contato_principal || "N/D")}</p>
-              ${prop.cliente.cargo ? `<p><strong>Cargo:</strong> ${this.escapeHtml(prop.cliente.cargo)}</p>` : ""}
-              ${prop.cliente.canal_preferencial ? `<p><strong>Canal Preferencial:</strong> ${this.escapeHtml(prop.cliente.canal_preferencial)}</p>` : ""}
-              ${prop.cliente.telefone ? `<p><strong>Telefone:</strong> ${this.escapeHtml(prop.cliente.telefone)}</p>` : ""}
-              ${prop.cliente.email ? `<p><strong>E-mail:</strong> <a href="mailto:${this.escapeHtml(prop.cliente.email)}">${this.escapeHtml(prop.cliente.email)}</a></p>` : ""}
+              <p><strong>Empresa:</strong> ${this.escapeHtml(cliente.empresa)}</p>
+              <p><strong>Contato Principal:</strong> ${this.escapeHtml(cliente.contato_principal || "N/D")}</p>
+              ${cliente.cargo ? `<p><strong>Cargo:</strong> ${this.escapeHtml(cliente.cargo)}</p>` : ""}
+              ${cliente.canal_preferencial ? `<p><strong>Canal Preferencial:</strong> ${this.escapeHtml(cliente.canal_preferencial)}</p>` : ""}
+              ${cliente.telefone ? `<p><strong>Telefone:</strong> ${this.escapeHtml(cliente.telefone)}</p>` : ""}
+              ${cliente.email ? `<p><strong>E-mail:</strong> <a href="mailto:${this.escapeHtml(cliente.email)}">${this.escapeHtml(cliente.email)}</a></p>` : ""}
             </div>
 
             <!-- 2. Dados do Estande -->
@@ -396,7 +446,8 @@ class ModalManager {
       "E-mail": "✉️ E-mail",
       "Ligação Telefônica": "📞 Ligação Telefônica",
       "Presencial / Reunião": "👥 Presencial / Reunião",
-      "Reunião Online": "💻 Reunião Online"
+      "Reunião Online": "💻 Reunião Online",
+      "Sistema / Mapeamento Interno": "⚙️ Sistema / Mapeamento Interno"
     };
 
     let html = `
@@ -408,7 +459,8 @@ class ModalManager {
 
     interacoes.forEach(item => {
       const isReceptiva = item.direcao && item.direcao.includes("Receptiva");
-      const direcaoClass = isReceptiva ? "dir-inbound" : "dir-outbound";
+      const isInterna = item.direcao && item.direcao.includes("Interna");
+      const direcaoClass = isReceptiva ? "dir-inbound" : (isInterna ? "dir-internal" : "dir-outbound");
       const canalLabel = channelIcons[item.canal] || item.canal || "Contato";
 
       html += `
@@ -550,8 +602,9 @@ class ModalManager {
       const propsDoEvento = window.propostasStore.getPropostasByEventoId(interacaoRef.codigo_evento);
       propostaVinculada = propsDoEvento.find(p => {
         if (interacaoRef.id_proposta && p.id_proposta === interacaoRef.id_proposta) return true;
-        if (interacaoRef.lead_id && p.cliente?.lead_id === interacaoRef.lead_id) return true;
-        if (interacaoRef.empresa && p.cliente?.empresa && p.cliente.empresa.trim().toLowerCase() === interacaoRef.empresa.trim().toLowerCase()) return true;
+        const propCliente = this.resolvePropostaCliente(p);
+        if (interacaoRef.lead_id && Number(propCliente.lead_id) === Number(interacaoRef.lead_id)) return true;
+        if (interacaoRef.empresa && propCliente.empresa && propCliente.empresa.trim().toLowerCase() === interacaoRef.empresa.trim().toLowerCase()) return true;
         return false;
       });
     }

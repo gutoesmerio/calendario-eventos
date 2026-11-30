@@ -151,6 +151,7 @@ class InteracoesViewManager {
                 <option value="Ligação Telefônica" ${this.filterCanal === "Ligação Telefônica" ? "selected" : ""}>📞 Ligação Telefônica</option>
                 <option value="Presencial / Reunião" ${this.filterCanal === "Presencial / Reunião" ? "selected" : ""}>👥 Presencial</option>
                 <option value="Reunião Online" ${this.filterCanal === "Reunião Online" ? "selected" : ""}>💻 Reunião Online</option>
+                <option value="Sistema / Mapeamento Interno" ${this.filterCanal === "Sistema / Mapeamento Interno" ? "selected" : ""}>⚙️ Sistema / Mapeamento Interno</option>
               </select>
             </div>
 
@@ -240,14 +241,17 @@ class InteracoesViewManager {
       "E-mail": "✉️ E-mail",
       "Ligação Telefônica": "📞 Ligação Telefônica",
       "Presencial / Reunião": "👥 Presencial / Reunião",
-      "Reunião Online": "💻 Reunião Online"
+      "Reunião Online": "💻 Reunião Online",
+      "Sistema / Mapeamento Interno": "⚙️ Sistema / Mapeamento Interno"
     };
 
     let html = "";
     filtered.forEach((item, index) => {
       const nomeEvento = this.resolveNomeEvento(item);
       const isReceptiva = item.direcao && item.direcao.includes("Receptiva");
-      const direcaoClass = isReceptiva ? "dir-inbound" : "dir-outbound";
+      const isInterna = item.direcao && item.direcao.includes("Interna");
+      const direcaoClass = isReceptiva ? "dir-inbound" : (isInterna ? "dir-internal" : "dir-outbound");
+      const direcaoLabel = isReceptiva ? "Receptiva" : (isInterna ? "Interna" : "Ativa");
       const canalLabel = channelIcons[item.canal] || item.canal || "Contato";
 
       const isInactive = item.ativo === false;
@@ -261,7 +265,7 @@ class InteracoesViewManager {
             <div class="card-meta-right">
               ${isInactive ? `<span class="card-inactive-badge">Inativa</span>` : ""}
               <span class="card-channel-pill">${canalLabel}</span>
-              <span class="card-dir-pill ${direcaoClass}">${isReceptiva ? "Receptiva" : "Ativa"}</span>
+              <span class="card-dir-pill ${direcaoClass}">${direcaoLabel}</span>
             </div>
           </div>
 

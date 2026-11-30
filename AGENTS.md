@@ -8,7 +8,8 @@ Aplicação web front-end de visualização de calendário responsável por cons
 
 Os dados são carregados automaticamente da pasta `data/`:
 * **`data/eventos_ativos.json`:** Cadastro e métricas dos eventos e feiras comerciais.
-* **`data/propostas_ativas.json`:** Oportunidades e propostas comerciais ativas vinculadas pelo campo relacional `codigo_evento === evento.id`.
+* **`data/leads.json`:** Cadastro normalizado de leads e empresas expositoras/agências (`LeadComercial`).
+* **`data/propostas_ativas.json`:** Oportunidades e propostas comerciais ativas vinculadas por chave estrangeira aos eventos (`codigo_evento === evento.id`) e leads (`codigo_lead === lead.id`).
 * **`data/interacoes.json`:** Linha do tempo e histórico de conversas/contatos comerciais vinculados à proposta (`id_proposta === proposta.id_proposta` ou `lead_id + codigo_evento`).
 
 ---
@@ -72,16 +73,7 @@ Os dados são carregados automaticamente da pasta `data/`:
 {
   "id_proposta": 74,
   "codigo_evento": 11,
-  "nome_evento": "Show Rural Coopavel 2027",
-  "cliente": {
-    "lead_id": 94,
-    "empresa": "MSD Saúde Animal",
-    "contato_principal": "Egle",
-    "cargo": "Gestão de Marketing e Feiras",
-    "canal_preferencial": "WhatsApp",
-    "telefone": "+55 11 9xxxx-xxxx",
-    "email": "egle@merck.com"
-  },
+  "codigo_lead": 94,
   "estande": {
     "tipo_estande": "Construído em Marcenaria",
     "metragem_m2": 72.0,
@@ -96,7 +88,8 @@ Os dados são carregados automaticamente da pasta `data/`:
     "valor_ponderado": 66300.0,
     "data_previsao_fechamento": "2026-11-28"
   },
-  "responsavel": "Augusto E. da Silva"
+  "responsavel": "Augusto E. da Silva",
+  "ativo": true
 }
 ```
 
@@ -109,28 +102,15 @@ Os dados são carregados automaticamente da pasta `data/`:
   "required": [
     "id_proposta",
     "codigo_evento",
-    "nome_evento",
-    "cliente",
+    "codigo_lead",
     "estande",
-    "comercial"
+    "comercial",
+    "ativo"
   ],
   "properties": {
     "id_proposta": { "type": "integer" },
     "codigo_evento": { "type": "integer" },
-    "nome_evento": { "type": "string" },
-    "cliente": {
-      "type": "object",
-      "required": ["lead_id", "empresa"],
-      "properties": {
-        "lead_id": { "type": "integer" },
-        "empresa": { "type": "string" },
-        "contato_principal": { "type": "string" },
-        "cargo": { "type": "string" },
-        "canal_preferencial": { "type": "string", "enum": ["WhatsApp", "E-mail", "Telefone", "Presencial"] },
-        "telefone": { "type": "string" },
-        "email": { "type": "string" }
-      }
-    },
+    "codigo_lead": { "type": "integer" },
     "estande": {
       "type": "object",
       "properties": {
@@ -152,7 +132,46 @@ Os dados são carregados automaticamente da pasta `data/`:
         "data_previsao_fechamento": { "type": ["string", "null"], "format": "date" }
       }
     },
-    "responsavel": { "type": "string" }
+    "responsavel": { "type": "string", "default": "Augusto E. da Silva" },
+    "ativo": { "type": "boolean", "default": true }
+  }
+}
+```
+
+---
+
+## 2.1 Especificação da Entidade de Lead / Cliente (`leads.json`)
+
+### JSON Schema (Draft 2020-12)
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LeadComercial",
+  "type": "object",
+  "required": ["id", "empresa", "status", "ativo"],
+  "properties": {
+    "id": { "type": "integer" },
+    "empresa": { "type": "string" },
+    "contato_nome": { "type": ["string", "null"] },
+    "cargo": { "type": ["string", "null"] },
+    "telefone": { "type": ["string", "null"] },
+    "email": { "type": ["string", "null"] },
+    "canal_preferencial": { "type": ["string", "null"] },
+    "evento_interesse": { "type": ["string", "null"] },
+    "prioridade": { "type": ["string", "null"], "enum": ["A", "B", "C", null] },
+    "temperatura": { "type": ["string", "null"], "enum": ["Quente", "Morno", "Frio", null] },
+    "status": { "type": "string" },
+    "data_primeiro_contato": { "type": ["string", "null"] },
+    "data_ultimo_contato": { "type": ["string", "null"] },
+    "contexto_ultimo_contato": { "type": ["string", "null"] },
+    "proxima_acao": { "type": ["string", "null"] },
+    "data_proxima_acao": { "type": ["string", "null"] },
+    "observacoes": { "type": ["string", "null"] },
+    "fonte_url": { "type": ["string", "null"] },
+    "decisor_validado": { "type": ["string", "null"] },
+    "ativo": { "type": "boolean", "default": true },
+    "created_at": { "type": ["string", "null"] },
+    "updated_at": { "type": ["string", "null"] }
   }
 }
 ```
@@ -195,32 +214,33 @@ Os dados são carregados automaticamente da pasta `data/`:
   "required": [
     "id_interacao",
     "lead_id",
-    "codigo_evento",
     "empresa",
     "data_interacao",
     "canal",
+    "direcao",
     "tipo_interacao",
-    "resumo"
+    "resumo",
+    "ativo"
   ],
   "properties": {
     "id_interacao": { "type": "integer" },
     "lead_id": { "type": "integer" },
-    "codigo_evento": { "type": "integer" },
+    "codigo_evento": { "type": ["integer", "null"] },
     "id_proposta": { "type": ["integer", "null"] },
     "empresa": { "type": "string" },
-    "contato": { "type": "string" },
+    "contato": { "type": ["string", "null"] },
     "data_interacao": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
-    "canal": { "type": "string", "enum": ["WhatsApp", "E-mail", "Ligação Telefônica", "Presencial / Reunião", "Reunião Online"] },
-    "direcao": { "type": "string", "enum": ["Ativa (Enviada pela DCarvalho)", "Receptiva (Retorno do Cliente)"] },
+    "canal": { "type": "string", "enum": ["WhatsApp", "E-mail", "Ligação Telefônica", "Presencial / Reunião", "Reunião Online", "Sistema / Mapeamento Interno"] },
+    "direcao": { "type": "string", "enum": ["Ativa (Enviada pela DCarvalho)", "Receptiva (Retorno do Cliente)", "Interna (Registro de Sistema)"] },
     "tipo_interacao": { "type": "string" },
     "resumo": { "type": "string" },
-    "detalhes": { "type": "string" },
+    "detalhes": { "type": ["string", "null"] },
     "anexos": { "type": "array", "items": { "type": "string" } },
     "proxima_acao_gerada": {
-      "type": "object",
+      "type": ["object", "null"],
       "properties": {
         "acao": { "type": "string" },
-        "data_prevista": { "type": "string", "format": "date" }
+        "data_prevista": { "type": ["string", "null"] }
       }
     },
     "responsavel": { "type": "string" },

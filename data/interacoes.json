@@ -785,7 +785,7 @@
     "codigo_evento": 11,
     "id_proposta": 19,
     "empresa": "Trouw Nutrition",
-    "contato": null,
+    "contato": "Gabriele Alves Barbosa / Marina Contin / Beatriz Sierota",
     "data_interacao": "2026-11-16",
     "canal": "Sistema / Mapeamento Interno",
     "direcao": "Interna (Registro de Sistema)",
@@ -848,7 +848,7 @@
     "codigo_evento": 11,
     "id_proposta": 22,
     "empresa": "Premix",
-    "contato": null,
+    "contato": "Fernando Avona",
     "data_interacao": "2026-11-16",
     "canal": "Sistema / Mapeamento Interno",
     "direcao": "Interna (Registro de Sistema)",
@@ -869,7 +869,7 @@
     "codigo_evento": 11,
     "id_proposta": 23,
     "empresa": "Vetanco",
-    "contato": null,
+    "contato": "Vanessa Nogueira",
     "data_interacao": "2026-11-16",
     "canal": "Sistema / Mapeamento Interno",
     "direcao": "Interna (Registro de Sistema)",
@@ -890,7 +890,7 @@
     "codigo_evento": 11,
     "id_proposta": 24,
     "empresa": "Biocamp",
-    "contato": null,
+    "contato": "Geraldo Francisco / Teresa Ruocco",
     "data_interacao": "2026-11-16",
     "canal": "Sistema / Mapeamento Interno",
     "direcao": "Interna (Registro de Sistema)",
@@ -1478,7 +1478,7 @@
     "codigo_evento": 11,
     "id_proposta": 52,
     "empresa": "Adama Brasil",
-    "contato": null,
+    "contato": "Ana Claudia Silva / Glaubher Pessusqui / Thiago Crude",
     "data_interacao": "2026-11-16",
     "canal": "Sistema / Mapeamento Interno",
     "direcao": "Interna (Registro de Sistema)",
@@ -1499,7 +1499,7 @@
     "codigo_evento": 11,
     "id_proposta": 53,
     "empresa": "Microgeo",
-    "contato": null,
+    "contato": "Alessandra Bertolotto / Natalia Temoteo",
     "data_interacao": "2026-11-16",
     "canal": "Sistema / Mapeamento Interno",
     "direcao": "Interna (Registro de Sistema)",
@@ -1520,7 +1520,7 @@
     "codigo_evento": 11,
     "id_proposta": 54,
     "empresa": "Vittia",
-    "contato": null,
+    "contato": "Juciane Santos",
     "data_interacao": "2026-11-16",
     "canal": "Sistema / Mapeamento Interno",
     "direcao": "Interna (Registro de Sistema)",
@@ -3569,5 +3569,187 @@
     },
     "responsavel": "Augusto E. da Silva",
     "ativo": false
+  },
+  {
+    "id_interacao": 170,
+    "lead_id": 72,
+    "codigo_evento": 11,
+    "id_proposta": 52,
+    "empresa": "Adama Brasil",
+    "contato": "Ana Claudia Silva / Glaubher Pessusqui / Thiago Crude",
+    "data_interacao": "2026-11-27",
+    "canal": "Ligação Telefônica",
+    "direcao": "Ativa (Enviada pela DCarvalho)",
+    "tipo_interacao": "Primeiro Contato",
+    "resumo": "Ligação na ADAMA Brasil (Londrina); recepção não transferiu para o setor e forneceu o e-mail anaclaudia.silva@adama.com",
+    "detalhes": "Augusto ligou hoje (27/11/2026) na matriz da ADAMA Brasil em Londrina/PR ((43) 3371-9000) buscando contato para o Show Rural Coopavel 2027. A recepção informou que não transfere ligações para o setor e forneceu exclusivamente o e-mail anaclaudia.silva@adama.com.",
+    "anexos": [],
+    "proxima_acao_gerada": {
+      "acao": "Enviar e-mail de apresentação com portfólio para anaclaudia.silva@adama.com referente ao Show Rural Coopavel 2027.",
+      "data_prevista": "2026-11-27"
+    },
+    "responsavel": "Augusto E. da Silva",
+    "ativo": true
+  },
+  {
+    "id_interacao": 171,
+    "lead_id": 72,
+    "codigo_evento": 11,
+    "id_proposta": 52,
+    "empresa": "Adama Brasil",
+    "contato": "Ana Claudia Silva / Glaubher Pessusqui / Thiago Crude",
+    "data_interacao": "2026-11-27",
+    "canal": "E-mail",
+    "direcao": "Ativa (Enviada pela DCarvalho)",
+    "tipo_interacao": "Solicitação de Briefing",
+    "resumo": "E-mail institucional com Portifolio.pdf enviado para anaclaudia.silva@adama.com (ADAMA Brasil) sobre o Show Rural 2027",
+    "detalhes": "Augusto enviou e-mail hoje (27/11/2026) para Ana Claudia Silva (anaclaudia.silva@adama.com) citando indicação do atendimento da ADAMA, apresentando a DCarvalho Eventos (Foz do Iguaçu, próximo de Cascavel), fábrica e mobiliário próprios, entrega garantida e plantão no parque, enviando Portifolio.pdf em anexo e solicitando briefing para elaboração de projeto e orçamento sem compromisso para o Show Rural Coopavel 2027.",
+    "anexos": [
+      "Portifolio.pdf"
+    ],
+    "proxima_acao_gerada": {
+      "acao": "Acompanhar retorno de Ana Claudia Silva por e-mail até 02/12/2026; caso não responda, fazer follow-up.",
+      "data_prevista": "2026-12-02"
+    },
+    "responsavel": "Augusto E. da Silva",
+    "ativo": true
+  },
+  {
+    "id_interacao": 172,
+    "lead_id": 43,
+    "codigo_evento": 11,
+    "id_proposta": 23,
+    "empresa": "Vetanco",
+    "contato": "Vanessa Nogueira",
+    "data_interacao": "2026-11-27",
+    "canal": "Ligação Telefônica",
+    "direcao": "Ativa (Enviada pela DCarvalho)",
+    "tipo_interacao": "Primeiro Contato",
+    "resumo": "Ligação na Vetanco Brasil (Chapecó); recepção forneceu o e-mail direto vanessa@vetanco.com.br para o Show Rural 2027",
+    "detalhes": "Augusto ligou hoje (27/11/2026) na matriz da Vetanco Brasil em Chapecó/SC ((49) 3329-7099) buscando contato da responsável pelo Show Rural Coopavel 2027. O atendimento forneceu o e-mail direto de Vanessa Nogueira (Coordenadora de Marketing e Comunicação): vanessa@vetanco.com.br.",
+    "anexos": [],
+    "proxima_acao_gerada": {
+      "acao": "Enviar e-mail de apresentação com portfólio para vanessa@vetanco.com.br referente ao Show Rural Coopavel 2027.",
+      "data_prevista": "2026-11-27"
+    },
+    "responsavel": "Augusto E. da Silva",
+    "ativo": true
+  },
+  {
+    "id_interacao": 173,
+    "lead_id": 43,
+    "codigo_evento": 11,
+    "id_proposta": 23,
+    "empresa": "Vetanco",
+    "contato": "Vanessa Nogueira",
+    "data_interacao": "2026-11-27",
+    "canal": "E-mail",
+    "direcao": "Ativa (Enviada pela DCarvalho)",
+    "tipo_interacao": "Solicitação de Briefing",
+    "resumo": "E-mail institucional com Portifolio.pdf e AGRO.pdf enviado para vanessa@vetanco.com.br sobre o Show Rural 2027",
+    "detalhes": "Augusto enviou e-mail hoje (27/11/2026 às 11:25) para Vanessa Nogueira (vanessa@vetanco.com.br) com o assunto \"Stand Vetanco / Show Rural 2027\", anexando Portifolio.pdf (5 MB) e AGRO.pdf (9 MB), apresentando a DCarvalho Eventos (fábrica e mobiliário próprios, Foz do Iguaçu, entrega garantida e plantão no parque) e solicitando briefing para elaboração de projeto e orçamento sem compromisso para o Show Rural Coopavel 2027.",
+    "anexos": [
+      "Portifolio.pdf",
+      "AGRO.pdf"
+    ],
+    "proxima_acao_gerada": {
+      "acao": "Acompanhar retorno de Vanessa Nogueira por e-mail até 02/12/2026; caso não responda, fazer follow-up.",
+      "data_prevista": "2026-12-02"
+    },
+    "responsavel": "Augusto E. da Silva",
+    "ativo": true
+  },
+  {
+    "id_interacao": 174,
+    "lead_id": 42,
+    "codigo_evento": 11,
+    "id_proposta": 22,
+    "empresa": "Premix",
+    "contato": "Fernando Avona",
+    "data_interacao": "2026-11-27",
+    "canal": "E-mail",
+    "direcao": "Ativa (Enviada pela DCarvalho)",
+    "tipo_interacao": "Envio de Portfólio",
+    "resumo": "E-mail institucional com Portifolio.pdf e AGRO.pdf enviado para marketing@premix.com.br sobre o Show Rural e Feiras Agro 2027",
+    "detalhes": "Augusto enviou e-mail hoje (27/11/2026 às 13:46) para marketing@premix.com.br com o assunto \"Stand Premix / Show Rural e Feiras Agro 2027\", anexando Portifolio.pdf (5 MB) e AGRO.pdf (9 MB), apresentando a DCarvalho Eventos (Foz do Iguaçu, fábrica e mobiliário próprios, entrega garantida e plantão no parque) e questionando se a Premix estará no Show Rural 2027 ou em outras feiras agro do próximo calendário, oferecendo criação de projeto e orçamento sem compromisso.",
+    "anexos": [
+      "Portifolio.pdf",
+      "AGRO.pdf"
+    ],
+    "proxima_acao_gerada": {
+      "acao": "Acompanhar retorno de Fernando Avona / Marketing Premix por e-mail até 03/12/2026; caso não respondam, fazer follow-up.",
+      "data_prevista": "2026-12-03"
+    },
+    "responsavel": "Augusto E. da Silva",
+    "ativo": true
+  },
+  {
+    "id_interacao": 175,
+    "lead_id": 39,
+    "codigo_evento": 11,
+    "id_proposta": 19,
+    "empresa": "Trouw Nutrition",
+    "contato": "Gabriele Alves Barbosa / Marina Contin / Beatriz Sierota",
+    "data_interacao": "2026-11-27",
+    "canal": "Ligação Telefônica",
+    "direcao": "Ativa (Enviada pela DCarvalho)",
+    "tipo_interacao": "Primeiro Contato",
+    "resumo": "Contato com a Trouw Nutrition obtendo o e-mail marketingbr@trouwnutrition.com para o Show Rural 2027",
+    "detalhes": "Em 27/11/2026, obtido o canal direto da equipe de Marketing da Trouw Nutrition Brasil (marketingbr@trouwnutrition.com) para envio de apresentação e portfólio referente ao Show Rural Coopavel 2027.",
+    "anexos": [],
+    "proxima_acao_gerada": {
+      "acao": "Enviar e-mail institucional com portfólios para marketingbr@trouwnutrition.com.",
+      "data_prevista": "2026-11-27"
+    },
+    "responsavel": "Augusto E. da Silva",
+    "ativo": true
+  },
+  {
+    "id_interacao": 176,
+    "lead_id": 74,
+    "codigo_evento": 11,
+    "id_proposta": 54,
+    "empresa": "Vittia",
+    "contato": "Juciane Santos",
+    "data_interacao": "2026-11-27",
+    "canal": "E-mail",
+    "direcao": "Ativa (Enviada pela DCarvalho)",
+    "tipo_interacao": "Envio de Portfólio",
+    "resumo": "E-mail institucional com Portifolio.pdf e AGRO.pdf enviado para comunicacao@vittia.com.br sobre o Show Rural e Feiras Agro 2027",
+    "detalhes": "Augusto enviou e-mail hoje (27/11/2026) para comunicacao@vittia.com.br com o assunto \"Stand Vittia / Show Rural e Feiras Agro 2027\", anexando Portifolio.pdf e AGRO.pdf, apresentando a DCarvalho Eventos (Foz do Iguaçu, fábrica e mobiliário próprios, entrega garantida e plantão no parque) e questionando se a Vittia estará no Show Rural 2027 ou em outras feiras agro do próximo calendário, oferecendo criação de projeto e orçamento sem compromisso.",
+    "anexos": [
+      "Portifolio.pdf",
+      "AGRO.pdf"
+    ],
+    "proxima_acao_gerada": {
+      "acao": "Acompanhar retorno de Juciane Santos / Comunicação Vittia por e-mail até 03/12/2026; caso não respondam, fazer follow-up telefônico.",
+      "data_prevista": "2026-12-03"
+    },
+    "responsavel": "Augusto E. da Silva",
+    "ativo": true
+  },
+  {
+    "id_interacao": 177,
+    "lead_id": 73,
+    "codigo_evento": 11,
+    "id_proposta": 53,
+    "empresa": "Microgeo",
+    "contato": "Alessandra Bertolotto / Natalia Temoteo",
+    "data_interacao": "2026-11-27",
+    "canal": "E-mail",
+    "direcao": "Ativa (Enviada pela DCarvalho)",
+    "tipo_interacao": "Envio de Portfólio",
+    "resumo": "E-mail institucional com Portifolio.pdf e AGRO.pdf enviado para mkt@microgeo.com.br sobre o Show Rural e Feiras Agro 2027",
+    "detalhes": "Augusto enviou e-mail hoje (27/11/2026) para mkt@microgeo.com.br com o assunto \"Stand Microgeo / Show Rural e Feiras Agro 2027\", anexando Portifolio.pdf e AGRO.pdf, apresentando a DCarvalho Eventos (Foz do Iguaçu, fábrica e mobiliário próprios, entrega garantida e plantão no parque) e questionando se a Microgeo (ou grupo Allterra) estará no Show Rural 2027 ou em outras feiras agro do próximo calendário, oferecendo criação de projeto e orçamento sem compromisso.",
+    "anexos": [
+      "Portifolio.pdf",
+      "AGRO.pdf"
+    ],
+    "proxima_acao_gerada": {
+      "acao": "Acompanhar retorno de Alessandra Bertolotto / Marketing Microgeo por e-mail até 03/12/2026; caso não respondam, fazer follow-up.",
+      "data_prevista": "2026-12-03"
+    },
+    "responsavel": "Augusto E. da Silva",
+    "ativo": true
   }
 ]

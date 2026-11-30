@@ -176,6 +176,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  if (window.leadsStore) {
+    window.leadsStore.subscribe(() => {
+      if (modalManager.currentEvent) {
+        modalManager.showEventDetails(modalManager.currentEvent);
+      }
+    });
+  }
+
   window.interacoesStore.subscribe(() => {
     updateNavBadge();
     if (activeAppView === "interacoes") {
